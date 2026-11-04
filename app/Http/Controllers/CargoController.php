@@ -72,8 +72,9 @@ class CargoController extends Controller
                 "cargo_posting_date",
                 "cbw_doc_status",
                 DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d') as formatted_created_at")
-            )
-            ->whereRaw("COALESCE(CargoStatus,'') <> 'L'");
+            );
+            // commented this to show all orders including the loaded
+            // ->whereRaw("COALESCE(CargoStatus,'') <> 'L'");
 
             if (isset($request->id) && !empty($request->id)) {
                 $ordersList = $ordersList->where("id",$request->id);
@@ -86,7 +87,15 @@ class CargoController extends Controller
                         ->orWhere('CardName', 'LIKE', "%{$search}%")
                         ->orWhere('SapServer', 'LIKE', "%{$search}%")
                         ->orWhere('AvailabilityDate', 'LIKE', "%{$search}%")
-                        ->orWhere('cbw_doc_status', 'LIKE', "%{$search}%");
+                        ->orWhere('cbw_doc_status', 'LIKE', "%{$search}%")
+                        // search related coloaded_by field in processed_orders table
+                        ->orWhereIn('id', function ($coLoadQuery) use ($search) {
+                            $coLoadQuery->select('coloaded_by')
+                                ->from('processed_orders')
+                                ->where('is_coload', '1')
+                                ->whereNotNull('coloaded_by')
+                                ->where('CardCode', 'LIKE', "%{$search}%");
+                        });
                 });
             }
 
@@ -257,6 +266,8 @@ class CargoController extends Controller
                         if (!empty($processedOrderColoadDataExistence)) {
                             $updateProcessedOrderColoadDataExistence = $processedOrderColoadDataExistence->where("CardCode",$key)->update(["is_coload"=>1,"coloaded_by"=>$processedOrderId,"coload_order"=>$order,"OrderStatus"=>"CL"]);
                         }else{
+                            //Order_items SaveCoload function is called to save the coloaded order and its items 
+                            // This function is defined in the OrderClass.php file
                             $saveCoLoad = $this->order->SaveCoload($key,$sapServer,$processedOrderId,$order);
                         }
                         $order++;
