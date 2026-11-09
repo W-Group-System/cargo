@@ -72,9 +72,9 @@ class CargoController extends Controller
                 "cargo_posting_date",
                 "cbw_doc_status",
                 DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d') as formatted_created_at")
-            );
+            )
             // commented this to show all orders including the loaded
-            // ->whereRaw("COALESCE(CargoStatus,'') <> 'L'");
+            ->whereRaw("COALESCE(CargoStatus,'') <> 'L'");
 
             if (isset($request->id) && !empty($request->id)) {
                 $ordersList = $ordersList->where("id",$request->id);

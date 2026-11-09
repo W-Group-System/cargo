@@ -46,6 +46,7 @@ class ShipmentController extends Controller
         $data['users'] = SuggestionVault::where("type","EMAIL")->pluck('suggestion','suggestion');
         
         return view('shipments.index',$data);
+        // dd($data);  
     }
 
     public function ShipmentList(Request $request){
@@ -123,7 +124,10 @@ class ShipmentController extends Controller
                     $ordersList = $ordersList->whereIn("sd.delivery_status",["AFD","DLV"]);
                 }
                 if ($module == "SHIPMENT") {
-                    $ordersList = $ordersList->whereNotIn("sd.delivery_status",["AFD","DLV"]);
+                    $ordersList = $ordersList->where(function ($query) {
+                        $query->whereNotIn("sd.delivery_status",["AFD","DLV"])
+                            ->orWhereNull("sd.delivery_status");
+                    });
                 }
             }
 
@@ -151,7 +155,15 @@ class ShipmentController extends Controller
                         ->orWhere('sd.invoice_number', 'LIKE', "%{$search}%")
                         ->orWhere('sd.atd_origin', 'LIKE', "%{$search}%")
                         ->orWhere('sd.eta_destination', 'LIKE', "%{$search}%")
-                        ->orWhere('ds.description', 'LIKE', "%{$search}%");
+                        ->orWhere('ds.description', 'LIKE', "%{$search}%")
+                        // search related coloaded_by field in processed_orders table
+                        ->orWhereIn('po.id', function ($coLoadQuery) use ($search) {
+                            $coLoadQuery->select('coloaded_by')
+                                ->from('processed_orders')
+                                ->where('is_coload', '1')
+                                ->whereNotNull('coloaded_by')
+                                ->where('CardCode', 'LIKE', "%{$search}%");
+                        });
                     if(!empty($module)){
                         if ($module == "ARRIVED") {
                             $query = $query->orWhere('sd.ata_destination', 'LIKE', "%{$search}%");
@@ -200,7 +212,8 @@ class ShipmentController extends Controller
                 $start = Carbon::parse($request->start_date)->startOfDay();
                 $end   = Carbon::parse($request->end_date)->endOfDay();
 
-                $ordersList->whereBetween('po.AvailabilityDate', [$start, $end]);
+                //$ordersList->whereBetween('po.AvailabilityDate', [$start, $end]);
+                $ordersList->whereBetween('po.created_at', [$start, $end]);
             }
 
             $totalCount = (clone $ordersList)->count();

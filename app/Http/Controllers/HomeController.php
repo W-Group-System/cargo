@@ -57,9 +57,14 @@ class HomeController extends Controller
             ->leftJoin('processed_orders as po', 'sd.process_order_id', '=', 'po.id')
             ->whereRaw('COALESCE(sd.delivery_status, "") = "IT"');
 
-        $shipped = DB::table('shipment_details as sd')
-            ->leftJoin('processed_orders as po', 'sd.process_order_id', '=', 'po.id')
-            ->whereRaw('COALESCE(sd.delivery_status, "") <> "P"');
+        // $shipped = DB::table('shipment_details as sd')
+        //     ->leftJoin('processed_orders as po', 'sd.process_order_id', '=', 'po.id')
+        //     ->whereRaw('COALESCE(sd.delivery_status, "") <> "P"');
+        $shipped = DB::table('processed_orders as po')
+            ->leftJoin('shipment_details as sd', 'sd.process_order_id', '=', 'po.id')
+            ->where('po.CargoStatus', 'L')
+            ->whereNull('po.is_coload')
+            ->whereRaw("COALESCE(sd.delivery_status, '') NOT IN ('P', '', 'AFD', 'DLV')");
 
         $irregularities = DB::table('shipment_details as sd')
             ->leftJoin('processed_orders as po', 'sd.process_order_id', '=', 'po.id')
@@ -85,13 +90,20 @@ class HomeController extends Controller
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $start = Carbon::parse($request->start_date)->startOfDay();
             $end   = Carbon::parse($request->end_date)->endOfDay();
-        
-            $pending = $pending->whereBetween('po.AvailabilityDate',[$start, $end]);
-            $inTransit = $inTransit->whereBetween('po.AvailabilityDate',[$start, $end]);
-            $shipped = $shipped->whereBetween('po.AvailabilityDate',[$start, $end]);
-            $irregularities = $irregularities->whereBetween('po.AvailabilityDate',[$start, $end]);
-            $delivered = $delivered->whereBetween('po.AvailabilityDate',[$start, $end]);
-            $arrived = $arrived->whereBetween('po.AvailabilityDate',[$start, $end]);
+
+            //  $pending = $pending->whereBetween('po.AvailabilityDate',[$start, $end]);
+            // $inTransit = $inTransit->whereBetween('po.AvailabilityDate',[$start, $end]);
+            // $shipped = $shipped->whereBetween('po.AvailabilityDate',[$start, $end]);
+            // $irregularities = $irregularities->whereBetween('po.AvailabilityDate',[$start, $end]);
+            // $delivered = $delivered->whereBetween('po.AvailabilityDate',[$start, $end]);
+            // $arrived = $arrived->whereBetween('po.AvailabilityDate',[$start, $end]);
+            
+            $pending = $pending->whereBetween('po.created_at',[$start, $end]);
+            $inTransit = $inTransit->whereBetween('po.created_at',[$start, $end]);
+            $shipped = $shipped->whereBetween('po.created_at',[$start, $end]);
+            $irregularities = $irregularities->whereBetween('po.created_at',[$start, $end]);
+            $delivered = $delivered->whereBetween('po.created_at',[$start, $end]);
+            $arrived = $arrived->whereBetween('po.created_at',[$start, $end]);
         }
 
         $pending = $pending->count();
