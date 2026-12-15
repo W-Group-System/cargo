@@ -369,6 +369,11 @@ class ShipmentController extends Controller
                             $this->shipment->SendCargoArrivedAtDestinationPortNotification($savedId);
                         }
                     }
+                    if ($request->deliveryStatus == "DLV") {
+                        if ($sendEmail){
+                            $this->shipment->SendCargoDeliveredAtDestinationNotification($savedId);
+                        }
+                    }
                 }
             }else{
                 $save = ShipmentDetails::create([
@@ -391,7 +396,8 @@ class ShipmentController extends Controller
                     'remarks' => $request->remarks,
                     'email_recipients' => $receiversToSave,
                     'cc_recipients' => $ccRecipientsToSave,
-                    'vessel_name' => $request->vesselName
+                    'vessel_name' => $request->vesselName,
+                    'notification_enabled' => $sendEmail?'1':'0'
                 ]);
 
                 if ($save) {
@@ -403,6 +409,9 @@ class ShipmentController extends Controller
                             'arrival_date' => Carbon::now(),
                             'status' => $request->deliveryStatus
                         ]);
+                    }
+                    if ($request->deliveryStatus == "DLV" && $sendEmail) {
+                        $this->shipment->SendCargoDeliveredAtDestinationNotification($savedId);
                     }
                 }
             }
