@@ -413,6 +413,9 @@ class ShipmentController extends Controller
                     if ($request->deliveryStatus == "DLV" && $sendEmail) {
                         $this->shipment->SendCargoDeliveredAtDestinationNotification($savedId);
                     }
+                    if ($request->deliveryStatus == "AFD" && $sendEmail) {
+                        $this->shipment->SendCargoArrivedAtDestinationPortNotification($savedId);
+                    }
                 }
             }
             
