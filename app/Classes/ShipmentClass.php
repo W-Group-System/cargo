@@ -231,4 +231,79 @@ class ShipmentClass{
         return $isSuccess;
     }
 
+    // Phase 2: Email Notifications for Cargo Estimated Time Departure and Arrival Time Departure
+    # Estimated Time Departure Notification
+    public function SendCargoEstimatedTimeDepartureNotification($id){
+        $isSuccess = false;
+
+        try {
+            $shipmentData = ShipmentDetails::with(['ProcessedOrder.OrderData','ProcessedOrder.Warehouse'])->where('id',$id)->first();
+
+            $params = [
+                'shipmentDetailsId'=>$id,
+                'customerName'=>isset($shipmentData->ProcessedOrder->OrderData[0]->ContactName)&&!empty($shipmentData->ProcessedOrder->OrderData[0]->ContactName)?$shipmentData->ProcessedOrder->OrderData[0]->ContactName:'',
+                'poNumber'=>isset($shipmentData->ProcessedOrder->OrderData[0]->BuyersPO)&&!empty($shipmentData->ProcessedOrder->OrderData[0]->BuyersPO)?$shipmentData->ProcessedOrder->OrderData[0]->BuyersPO:'',
+                'buyerInvoice'=>$shipmentData->ProcessedOrder->CardCode."/".$shipmentData->invoice_number,
+                'containerNumber'=>$shipmentData->container_number,
+                'vesselVoyage'=>$shipmentData->vessel_name,
+                'destinationPort'=>isset($shipmentData->ProcessedOrder->OrderData[0]->PortOfDestination)&&!empty($shipmentData->ProcessedOrder->OrderData[0]->PortOfDestination)?$shipmentData->ProcessedOrder->OrderData[0]->PortOfDestination:'',
+                'estimatedTimeDeparture'=>isset($shipmentData->etd_origin)&&!empty($shipmentData->etd_origin)?Carbon::parse($shipmentData->etd_origin)->format('M d, Y'):'',
+                'buyersCode' => $shipmentData->ProcessedOrder->CardCode,
+                'warehouse' => isset($shipmentData->ProcessedOrder->Warehouse->description)?$shipmentData->ProcessedOrder->Warehouse->description:''
+            ];
+
+            $receivers = !empty($shipmentData->email_recipients) ? explode(",", $shipmentData->email_recipients):[];
+            $ccRecipients = !empty($shipmentData->cc_recipients) ? explode(",", $shipmentData->cc_recipients):[];
+
+            if (count($receivers) > 0) {
+                $this->notification->SendEmail("ETD", $params, $receivers, $ccRecipients);
+                $isSuccess = true;
+            }
+
+        } catch (\Throwable $th) {
+            Log::error("ERROR IN SENDING CARGO ESTIMATED TIME DEPARTURE NOTIFICATION: ".$th->getMessage());
+        }
+
+        return $isSuccess;
+
+    }
+    # End
+
+    # Arrival Time Departure Notification
+    public function SendCargoActualTimeDepartureNotification($id){
+        $isSuccess = false;
+
+        try {
+            $shipmentData = ShipmentDetails::with(['ProcessedOrder.OrderData','ProcessedOrder.Warehouse'])->where('id',$id)->first();
+
+            $params = [
+                'shipmentDetailsId'=>$id,
+                'customerName'=>isset($shipmentData->ProcessedOrder->OrderData[0]->ContactName)&&!empty($shipmentData->ProcessedOrder->OrderData[0]->ContactName)?$shipmentData->ProcessedOrder->OrderData[0]->ContactName:'',
+                'poNumber'=>isset($shipmentData->ProcessedOrder->OrderData[0]->BuyersPO)&&!empty($shipmentData->ProcessedOrder->OrderData[0]->BuyersPO)?$shipmentData->ProcessedOrder->OrderData[0]->BuyersPO:'',
+                'buyerInvoice'=>$shipmentData->ProcessedOrder->CardCode."/".$shipmentData->invoice_number,
+                'containerNumber'=>$shipmentData->container_number,
+                'vesselVoyage'=>$shipmentData->vessel_name,
+                'destinationPort'=>isset($shipmentData->ProcessedOrder->OrderData[0]->PortOfDestination)&&!empty($shipmentData->ProcessedOrder->OrderData[0]->PortOfDestination)?$shipmentData->ProcessedOrder->OrderData[0]->PortOfDestination:'',
+                'actualTimeDeparture'=>isset($shipmentData->atd_origin)&&!empty($shipmentData->atd_origin)?Carbon::parse($shipmentData->atd_origin)->format('M d, Y'):'',
+                'buyersCode' => $shipmentData->ProcessedOrder->CardCode,
+                'warehouse' => isset($shipmentData->ProcessedOrder->Warehouse->description)?$shipmentData->ProcessedOrder->Warehouse->description:''
+            ];
+
+            $receivers = !empty($shipmentData->email_recipients) ? explode(",", $shipmentData->email_recipients):[];
+            $ccRecipients = !empty($shipmentData->cc_recipients) ? explode(",", $shipmentData->cc_recipients):[];
+
+            if(count($receivers) > 0) {
+                $this->notification->SendEmail("ATD", $params, $receivers, $ccRecipients);
+                $isSuccess = true;
+            }
+
+        } catch (\Throwable $th) {
+            Log::error("ERROR IN SENDING CARGO ACTUAL TIME DEPARTURE NOTIFICATION: ".$th->getMessage());
+        }
+
+        return $isSuccess;
+    }
+    # End
+    // End of Phase 2: Email Notifications for Cargo Estimated Time Departure and Arrival Time Departure
+
 }

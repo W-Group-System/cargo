@@ -444,7 +444,8 @@
 
                         <hr>
 
-                        <!-- Dates -->
+                        
+                        {{-- Phase 2:  added data-prerequisite attribute to make fields dependent on each other --}}
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">ETD Origin</label>
                             <div class="col-md-8">
@@ -455,35 +456,35 @@
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">ATD Origin</label>
                             <div class="col-md-8">
-                                <input type="date" class="form-control triggerStatus" data-status="IT" name="atdOrigin" id="atdOrigin">
+                                <input type="date" class="form-control triggerStatus shipment-date-step" data-status="IT" data-prerequisite="#etdOrigin" name="atdOrigin" id="atdOrigin" disabled>
                             </div>
                         </div>
 
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">ATPD</label>
                             <div class="col-md-8">
-                                <input type="date" class="form-control triggerStatus" data-status="ATP" name="atpd" id="atpd">
+                                <input type="date" class="form-control triggerStatus shipment-date-step" data-status="ATP" data-prerequisite="#atdOrigin" name="atpd" id="atpd" disabled>
                             </div>
                         </div>
 
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">DTPD</label>
                             <div class="col-md-8">
-                                <input type="date" class="form-control triggerStatus" data-status="IT" name="dtd" id="dtd">
+                                <input type="date" class="form-control triggerStatus shipment-date-step" data-status="IT" data-prerequisite="#atpd" name="dtd" id="dtd" disabled>
                             </div>
                         </div>
 
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">ETA Destination</label>
                             <div class="col-md-8">
-                                <input type="date" class="form-control" name="etaDestination" id="etaDestination">
+                                <input type="date" class="form-control shipment-date-step" data-prerequisite="#dtd" name="etaDestination" id="etaDestination" disabled>
                             </div>
                         </div>
 
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">ATA Destination</label>
                             <div class="col-md-8">
-                                <input type="date" class="form-control triggerStatus" data-status="AFD" name="ataDestination" id="ataDestination">
+                                <input type="date" class="form-control triggerStatus shipment-date-step" data-status="AFD" data-prerequisite="#etaDestination" name="ataDestination" id="ataDestination" disabled>
                             </div>
                         </div>
 
@@ -504,7 +505,7 @@
                         <div class="row mb-3">
                             <label class="col-md-4 col-form-label">Delivery Date</label>
                             <div class="col-md-8">
-                                <input type="date" class="form-control triggerStatus" data-status="DLV" name="deliveryDate" id="deliveryDate">
+                                <input type="date" class="form-control triggerStatus shipment-date-step" data-status="DLV" data-prerequisite="#ataDestination" name="deliveryDate" id="deliveryDate" disabled>
                             </div>
                         </div>
 
@@ -514,6 +515,7 @@
                                 <textarea class="form-control" name="remarks" id="remarks" rows="3"></textarea>
                             </div>
                         </div>
+                        {{-- End --}}
 
                     </div>
 
@@ -614,6 +616,14 @@
         let canUpdate = "{{ $canUpdate }}";
         let canCreate = "{{ $canCreate }}";
         let canDelete = "{{ $canDelete }}";
+
+        function UpdateShipmentDateAvailability() {
+            // Enable or disable shipment date fields based on prerequisite field values
+            $('.shipment-date-step').each(function () {
+                const prerequisite = $($(this).data('prerequisite'));
+                $(this).prop('disabled', !prerequisite.val() || prerequisite.prop('disabled'));
+            });
+        }
         
         var start = moment().startOf('year');
         var end = moment();
@@ -806,6 +816,7 @@
                             $('#vesselName').val(resp.data[0].shipment_details?.vessel_name??"");
                             $('#atpd').val(resp.data[0].shipment_details?.atp_date??"");
                             $('#dtd').val(resp.data[0].shipment_details?.dt_date??"");
+                            UpdateShipmentDateAvailability();
                             $('#sendEmail').prop(
                                 'checked',
                                 resp.data[0].shipment_details?.notification_enabled == '1'
@@ -1137,14 +1148,21 @@
             sapServerDefault = '';
             coLoadArray = {};
             $('#files-tab,#cargo-tab').removeClass('active');
+            UpdateShipmentDateAvailability();
         });
 
         $('#updateShipmentForm').submit(function (e) { 
             e.preventDefault();
+            const formData = $(this).serializeArray();
+            // Disabled date fields are omitted by serializeArray; preserve their saved values.
+            $(this).find('.shipment-date-step:disabled').each(function () {
+                formData.push({ name: this.name, value: this.value });
+            });
+
             $.ajax({
                 type: "POST",
                 url: "{{ route('shipment.update') }}",
-                data: $(this).serializeArray(),
+                data: formData,
                 dataType: "JSON",
                 beforeSend: function () {
                     $('.closeBtn').prop('disabled',true);

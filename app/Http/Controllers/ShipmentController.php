@@ -374,6 +374,18 @@ class ShipmentController extends Controller
                             $this->shipment->SendCargoDeliveredAtDestinationNotification($savedId);
                         }
                     }
+                    if ($request->deliveryStatus == "P" && !empty($request->etdOrigin)) {
+                        if ($sendEmail){
+                            $this->shipment->SendCargoEstimatedTimeDepartureNotification($savedId);
+                        }
+                        //$this->shipment->SendCargoEstimatedTimeDepartureNotification($savedId);
+                    }
+                    if ($request->deliveryStatus == "IT" && !empty($request->atdOrigin)) {
+                        if($sendEmail){
+                            $this->shipment->SendCargoActualTimeDepartureNotification($savedId);
+                        }
+                        // $this->shipment->SendCargoActualTimeDepartureNotification($savedId);
+                    }
                 }
             }else{
                 $save = ShipmentDetails::create([
@@ -410,12 +422,18 @@ class ShipmentController extends Controller
                             'status' => $request->deliveryStatus
                         ]);
                     }
-                    if ($request->deliveryStatus == "DLV" && $sendEmail) {
-                        $this->shipment->SendCargoDeliveredAtDestinationNotification($savedId);
-                    }
-                    if ($request->deliveryStatus == "AFD" && $sendEmail) {
-                        $this->shipment->SendCargoArrivedAtDestinationPortNotification($savedId);
-                    }
+                    // if ($request->deliveryStatus == "DLV" && $sendEmail) {
+                    //     $this->shipment->SendCargoDeliveredAtDestinationNotification($savedId);
+                    // }
+                    // if ($request->deliveryStatus == "AFD" && $sendEmail) {
+                    //     $this->shipment->SendCargoArrivedAtDestinationPortNotification($savedId);
+                    // }
+                    // if ($sendEmail && !empty($request->etdOrigin)) {
+                    //     $this->shipment->SendCargoEstimatedTimeDepartureNotification($savedId);
+                    // }
+                    // if ($request->deliveryStatus == "IT" && !empty($request->atdOrigin) && $sendEmail) {
+                    //     $this->shipment->SendCargoActualTimeDepartureNotification($savedId);
+                    // }
                 }
             }
             
