@@ -69,6 +69,7 @@
                                     <th>Buyers Name</th>
                                     <th>Availability Date</th>
                                     <th>CBW Doc Status</th>
+                                    <th>Log Updates</th>
                                     <th>Warehouse</th>
                                     <th>Action</th>
                                 </tr>
@@ -82,6 +83,8 @@
         </div>
     </div>
 </div>
+
+{{-- Update Cargo Modal --}}
 @component('components.modalv2', [
     'modal_id' => 'updateCargoModal',
     'title' => 'Cargo Management',
@@ -191,9 +194,28 @@
                                         id="pickupDate"
                                         >
                                 </div>
+
+                                {{-- Phase 2: Add additional field for Logistic Updates--}}
+                                <div class="mb-3">
+                                    <label for="logUpdates" class="form-label">
+                                        Log Updates
+                                    </label>
+                                    <select name="logUpdates" id="logUpdates" class="form-select">
+                                        <option value="" selected>-Select Data-</option>
+                                        <option value="Pending Nomination">Pending Nomination</option>
+                                        <option value="Freight Review">Freight Review</option>
+                                        <option value="Booking Confirmed">Booking Confirmed</option>
+                                        <option value="Scheduled for Pickup">Scheduled for Pickup</option>
+                                        <option value="Pending Booking Confirmation">Pending Booking Confirmation</option>
+                                    </select>
+                                </div>
+
+                               
+                                {{-- End --}}
                             </div>
                             <!-- Right Column -->
                             <div class="col-12 col-md-6">
+                                
                                 <div class="mb-3">
                                     <label for="status" class="form-label">
                                         Status
@@ -221,6 +243,13 @@
                                         @endforeach
                                     </select>
                                 </div>
+
+                                {{-- Phase 2: Add additional field for Logistic Updates--}}
+                                <div class="mb-3 d-none" id="schedulePickupGroup">
+                                    <label for="schedulePickup" class="form-label">Schedule of Pickup</label>
+                                    <input type="date" class="form-control" name="schedulePickup" id="schedulePickup">
+                                </div>
+                                {{-- End --}}
                             </div>
                             <div class="col-12">
                                 @if ($canUpdate)
@@ -232,6 +261,8 @@
                                     </button>
                                 @endif
                             </div>
+
+                            
                         </div>
                     </form>
                 </div>
@@ -241,6 +272,7 @@
     </div>
 </div>
 @endcomponent
+{{-- End --}}
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
@@ -259,6 +291,19 @@
         let coLoadArray = {};
         let modalBuyersCode = '';
         let removedColoadsArr = [];
+
+        // Phase 2: Add additional field for Logistic Updates
+        // toggle visibility of schedulePickupGroup based on logUpdates value
+        function toggleSchedulePickup() {
+            $('#schedulePickupGroup').toggleClass(
+                'd-none',
+                $('#logUpdates').val() !== 'Scheduled for Pickup'
+            );
+        }
+
+        $('#logUpdates').on('change', toggleSchedulePickup);
+        toggleSchedulePickup();
+        // End
 
         function cb(start, end) {
             $('#reportrange span').html(start.format('MMMM D, YYYY') + ' - ' + end.format('MMMM D, YYYY'));
@@ -331,6 +376,7 @@
             });
         });
 
+        // Table configuration
         function ReloadDataTable() {
             $('#cargoTable').DataTable().ajax.reload(null, true);
         }
@@ -392,6 +438,7 @@
                 { data: 'CardName'},
                 { data: 'AvailabilityDate'},
                 { data:'cbw_doc_status'},
+                { data:'log_updates'},
                 {
                     data: 'SapServer',
                     render: function(data, type, row) {
@@ -407,62 +454,70 @@
                     }
                 }
             ],
-            rowCallback : function(row,data,DisplayIndex){
+            // End table configuration
+
+            // function to fetch data for cargo update modal when update button is clicked
+            rowCallback : function(row,data,DisplayIndex)
+            {
                 $(row).find('.btn-update').unbind('click').on('click',function(){
-                let button = $(this);
-                let cardCode = $(this).attr('data-cardcode');
-                let sapServer = $(this).attr('data-sapserver');
-                modalBuyersCode = cardCode;
-                $('#buyersCode').val(cardCode);
-                $.ajax({
-                    type: "GET",
-                    url: "{{ route('cargo.details') }}",
-                    data: {
-                        page : 1,
-                        limit : 100,
-                        buyersCode : cardCode,
-                        sapServer : sapServer
-                    },
-                    beforeSend: function(){
-                        button.prop('disabled',true).html('<span class="spinner-border spinner-border-sm" role="status"></span>');
-                    },
-                    success: function (response) {
-                        // console.log(response);
-                        sapServerDefault = response.data[0].sap_server;
-                        let firstSoNo = response.data[0].DocNum;
-                        $('#soNoHeader').text(cardCode);
-                        response.data.forEach(element => {
-                            $('#selectedSOList').append(
-                                '<li><a href="#" class="so-link" data-sapServer="'+element.sap_server+'" data-so="'+element.DocNum+'" data-buyerscode="'+element.CardCode+'"><u>' + element.DocNum + '</u></a></li>'
-                            );
-                        });
-                        GetCargoDetails(firstSoNo,cardCode,sapServer);
-                        $('#availabilityDate').val(response.availabilityDate);
-                        $('#pickupDate').val(response.pickupDate);
-                        $('#status').val(response.status);
-                        if (response.data[0].sap_server == 'whi') {
-                            $('#cbwDocStatus').val(response.cbwDocStatus);
-                        }else{
-                            $('#cbwDocStatus').val('N/A');
+                    let button = $(this);
+                    let cardCode = $(this).attr('data-cardcode');
+                    let sapServer = $(this).attr('data-sapserver');
+                    modalBuyersCode = cardCode;
+                    $('#buyersCode').val(cardCode);
+                    $.ajax({
+                        type: "GET",
+                        url: "{{ route('cargo.details') }}",
+                        data: {
+                            page : 1,
+                            limit : 100,
+                            buyersCode : cardCode,
+                            sapServer : sapServer
+                        },
+                        beforeSend: function(){
+                            button.prop('disabled',true).html('<span class="spinner-border spinner-border-sm" role="status"></span>');
+                        },
+                        success: function (response) {
+                            // console.log(response);
+                            sapServerDefault = response.data[0].sap_server;
+                            let firstSoNo = response.data[0].DocNum;
+                            $('#soNoHeader').text(cardCode);
+                            response.data.forEach(element => {
+                                $('#selectedSOList').append(
+                                    '<li><a href="#" class="so-link" data-sapServer="'+element.sap_server+'" data-so="'+element.DocNum+'" data-buyerscode="'+element.CardCode+'"><u>' + element.DocNum + '</u></a></li>'
+                                );
+                            });
+                            GetCargoDetails(firstSoNo,cardCode,sapServer);
+                            $('#availabilityDate').val(response.availabilityDate);
+                            $('#pickupDate').val(response.pickupDate);
+                            $('#logUpdates').val(response.logUpdates || '').trigger('change');
+                            $('#schedulePickup').val(response.schedulePickup || '');
+                            $('#status').val(response.status);
+                            if (response.data[0].sap_server == 'whi') {
+                                $('#cbwDocStatus').val(response.cbwDocStatus);
+                            }else{
+                                $('#cbwDocStatus').val('N/A');
+                            }
+                            $.each(Object.entries(response.coloads), function(index, item) {
+                                let key = item[0];
+                                let value = item[1];
+                                coLoadArray[key]=value;
+                            });
+                            LoadCoLoadList(coLoadArray);
+                            $('#updateCargoModal').modal('show');
+                        },
+                        error: function (xhr) {
+                            Swal.fire('Error',xhr.responseJSON?.message || 'Error','error');
+                        },
+                        complete: function(){
+                            button.prop('disabled',false).html('<i class="bi bi-pencil"></i>');
                         }
-                        $.each(Object.entries(response.coloads), function(index, item) {
-                            let key = item[0];
-                            let value = item[1];
-                            coLoadArray[key]=value;
-                        });
-                        LoadCoLoadList(coLoadArray);
-                        $('#updateCargoModal').modal('show');
-                    },
-                    error: function (xhr) {
-                        Swal.fire('Error',xhr.responseJSON?.message || 'Error','error');
-                    },
-                    complete: function(){
-                        button.prop('disabled',false).html('<i class="bi bi-pencil"></i>');
-                    }
-                });
-            });
+                    });
+                }); 
             }
+            // End
         });
+       
 
         orderTable.on('draw', function() {
             //
@@ -477,6 +532,9 @@
             $('.soInfoContainer').html("");
             $('#dateCreated').text("");
             $('#updateCargoDetailsForm').trigger('reset');
+            // Toggle the visibility of schedulePickupGroup
+            toggleSchedulePickup();
+            // End
             $('#coLoadBuyersCode').empty();
             sapServerDefault = '';
             coLoadArray = {};

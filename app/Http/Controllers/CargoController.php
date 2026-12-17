@@ -52,7 +52,8 @@ class CargoController extends Controller
                 2 => 'CardName',
                 3 => 'AvailabilityDate',
                 4 => 'cbw_doc_status',
-                5 => 'SapServer'
+                5 => 'log_updates',
+                6 => 'SapServer'
             ];
 
             $ordersList = ProcessedOrders::with(['CargoStatus'])
@@ -71,6 +72,7 @@ class CargoController extends Controller
                 "coload_order",
                 "cargo_posting_date",
                 "cbw_doc_status",
+                "log_updates",
                 DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d') as formatted_created_at")
             )
             // commented this to show all orders including the loaded
@@ -143,12 +145,15 @@ class CargoController extends Controller
         return $response;
     }
 
+    // Function to get the processed order details based on buyers code and so number
     public function GetProcessedOrderDetails(Request $request){
         $response = [
             "isSuccess"=>false,
             "message"=>"Failed to retrieve information.",
             "availabilityDate" => null,
             "pickupDate" => null,
+            "logUpdates" => null,
+            "schedulePickup" => null,
             "status" => null,
             "total"=>0,
             "page"=>1,
@@ -176,6 +181,8 @@ class CargoController extends Controller
                 if (!empty($processedOrderData)) {
                     $response["availabilityDate"] = $processedOrderData->AvailabilityDate;
                     $response["pickupDate"] = $processedOrderData->PickupDate;
+                    $response["logUpdates"] = $processedOrderData->log_updates;
+                    $response["schedulePickup"] = $processedOrderData->schedule_pickup;
                     $response["status"] = $processedOrderData->CargoStatus;
                     $response["cbwDocStatus"] = $processedOrderData->cbw_doc_status;
                     $coloadSoNumberArr = [];
@@ -208,7 +215,9 @@ class CargoController extends Controller
             return response()->json($response,400);
         }
     }
+    // End
 
+    // Function to update the processed order details based on buyers code and so number
     public function UpdateProcessedOrderDetails(Request $request){
 
         $response = [
@@ -221,6 +230,10 @@ class CargoController extends Controller
             $buyersCode = $request->buyersCode??"";
             $availabilityDate = $request->availabilityDate??null;
             $pickupDate = $request->pickupDate??null;
+            // Phase 2: Log Updates and Schedule Pickup fields
+            $logUpdates = $request->input('logUpdates') ?: null;
+            $schedulePickup = $request->input('schedulePickup') ?: null;
+            // End
             $status = $request->status??null;
             $coloads = json_decode($request->coloads, true);
             $removedColoadsArr = json_decode($request->removedColoads);
@@ -254,6 +267,8 @@ class CargoController extends Controller
                         [
                             "AvailabilityDate"=>$availabilityDate,
                             "PickupDate"=>$pickupDate,
+                            "log_updates"=>$logUpdates,
+                            "schedule_pickup"=>$schedulePickup,
                             "CargoStatus"=>$status,
                             "OrderStatus"=>$orderStatus,
                             "cargo_posting_date"=>$processedOrderDataPostingDate,
@@ -295,6 +310,7 @@ class CargoController extends Controller
             return response()->json($response,400);
         }
     }
+    // End
 
     public function GetBuyersCodeDetails(Request $request){
         $response = [

@@ -18,6 +18,8 @@ class ProcessedOrders extends Model implements Auditable
         "MinDocDate",
         "AvailabilityDate",
         "PickupDate",
+        "log_updates",
+        "schedule_pickup",
         "CargoStatus",
         "OrderStatus",
         "ShipmentStatus",
